@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +23,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import takagi.ru.monica.data.model.TemplateCredentialDraft
+import takagi.ru.monica.ui.screens.CloudBackupTonalTextField
 import java.io.File
 
 /**
@@ -34,7 +37,7 @@ class MonicaTextFieldVisualTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun capture(name: String, fontScale: Float) {
+    private fun capture(name: String, fontScale: Float, content: @Composable () -> Unit) {
         compose.setContent {
             val baseDensity = LocalDensity.current
             CompositionLocalProvider(
@@ -47,13 +50,8 @@ class MonicaTextFieldVisualTest {
                             .background(Color.White)
                             .padding(16.dp),
                     ) {
-                        Text("Master field (fontScale=$fontScale)")
-                        MasterPasswordTextField(
-                            value = "example",
-                            onValueChange = {},
-                            visible = true,
-                            onVisibilityChange = {},
-                        )
+                        Text("$name (fontScale=$fontScale)")
+                        content()
                     }
                 }
             }
@@ -61,14 +59,74 @@ class MonicaTextFieldVisualTest {
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        File(context.cacheDir, name).outputStream().use { output ->
+        File(context.cacheDir, "$name.png").outputStream().use { output ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
         }
     }
 
     @Test
-    fun masterPasswordNormal() = capture("pr3-master-normal.png", 1f)
+    fun masterPasswordNormal() = capture("pr3-master-normal", 1f) {
+        MasterPasswordTextField(
+            value = "example",
+            onValueChange = {},
+            visible = true,
+            onVisibilityChange = {},
+        )
+    }
 
     @Test
-    fun masterPasswordLarge() = capture("pr3-master-large.png", 1.5f)
+    fun masterPasswordLarge() = capture("pr3-master-large", 1.5f) {
+        MasterPasswordTextField(
+            value = "example",
+            onValueChange = {},
+            visible = true,
+            onVisibilityChange = {},
+        )
+    }
+
+    @Test
+    fun cloudBackupNormal() = capture("pr3-cloud-normal", 1f) {
+        CloudBackupTonalTextField(
+            value = "example",
+            onValueChange = {},
+            label = "Cloud backup field",
+        )
+    }
+
+    @Test
+    fun cloudBackupLarge() = capture("pr3-cloud-large", 1.5f) {
+        CloudBackupTonalTextField(
+            value = "example",
+            onValueChange = {},
+            label = "Cloud backup field",
+        )
+    }
+
+    @Test
+    fun templateCredentialNormal() = capture("pr3-template-normal", 1f) {
+        TemplateCredentialFields(
+            draft = TemplateCredentialDraft(
+                type = "API_KEY",
+                values = mapOf(
+                    "url" to "https://example.invalid",
+                    "key" to "example-secret",
+                ),
+            ),
+            onChange = { _ -> },
+        )
+    }
+
+    @Test
+    fun templateCredentialLarge() = capture("pr3-template-large", 1.5f) {
+        TemplateCredentialFields(
+            draft = TemplateCredentialDraft(
+                type = "API_KEY",
+                values = mapOf(
+                    "url" to "https://example.invalid",
+                    "key" to "example-secret",
+                ),
+            ),
+            onChange = { _ -> },
+        )
+    }
 }

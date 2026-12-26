@@ -68,6 +68,10 @@ jobs:
             mkdir -p screenshots
             adb exec-out run-as takagi.ru.monica cat cache/pr3-master-normal.png > screenshots/pr3-master-normal.png || true
             adb exec-out run-as takagi.ru.monica cat cache/pr3-master-large.png > screenshots/pr3-master-large.png || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-cloud-normal.png > screenshots/pr3-cloud-normal.png || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-cloud-large.png > screenshots/pr3-cloud-large.png || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-template-normal.png > screenshots/pr3-template-normal.png || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-template-large.png > screenshots/pr3-template-large.png || true
             ls -l screenshots
 
       - name: Upload screenshots and log

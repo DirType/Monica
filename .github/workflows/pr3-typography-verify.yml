@@ -132,6 +132,10 @@ jobs:
             mkdir -p "$GITHUB_WORKSPACE/pr3-screenshots"
             adb exec-out run-as takagi.ru.monica cat cache/pr3-master-normal.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-master-normal.png" || true
             adb exec-out run-as takagi.ru.monica cat cache/pr3-master-large.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-master-large.png" || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-cloud-normal.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-cloud-normal.png" || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-cloud-large.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-cloud-large.png" || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-template-normal.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-template-normal.png" || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-template-large.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-template-large.png" || true
             ls -l "$GITHUB_WORKSPACE/pr3-screenshots" || true
 
       - name: Upload visual screenshots
