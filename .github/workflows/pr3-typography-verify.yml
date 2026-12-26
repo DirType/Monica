@@ -3,7 +3,7 @@ name: PR3 Typography Verify
 on:
   push:
     branches:
-      - pr3/explicit-textstyle-cleanup
+      - pr3-stacked/explicit-textstyle-cleanup
   workflow_dispatch:
 
 permissions:
@@ -130,8 +130,22 @@ jobs:
             set -euo pipefail
             adb install -r "$APP_APK"
             adb install -r "$TEST_APK"
-            adb shell am instrument -w -r -e class takagi.ru.monica.ui.components.MonicaTextFieldStyleTest takagi.ru.monica.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+            adb shell am instrument -w -r -e class takagi.ru.monica.ui.components.MonicaTextFieldStyleTest,takagi.ru.monica.ui.components.MonicaTextFieldVisualTest takagi.ru.monica.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
             grep -Eq '^OK \([1-9][0-9]* tests?\)' instrumentation.txt
+            mkdir -p "$GITHUB_WORKSPACE/pr3-screenshots"
+            for f in pr3-master-normal.png pr3-master-large.png; do
+              adb exec-out run-as takagi.ru.monica cat "cache/$f" > "$GITHUB_WORKSPACE/pr3-screenshots/$f" || true
+            done
+            ls -l "$GITHUB_WORKSPACE/pr3-screenshots" || true
+
+      - name: Upload visual screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr3-visual-screenshots
+          path: pr3-screenshots/**
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload instrumentation log
         if: always()
