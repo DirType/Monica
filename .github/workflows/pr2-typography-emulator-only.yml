@@ -1,0 +1,78 @@
+name: PR2 Typography Emulator Only
+
+on:
+  push:
+    paths:
+      - '.github/workflows/pr2-typography-emulator-only.yml'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "PR2 verify run id containing pr2-debug-apks"
+        required: false
+        default: "51928795991"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run-test:
+    name: Run typography test from downloaded APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download debug APKs from previous run
+        uses: actions/download-artifact@v4
+        with:
+          name: pr2-debug-apks
+          run-id: ${{ inputs.run_id || '51928795991' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apks
+
+      - name: Locate APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          find apks -type f -iname '*.apk' -print | sort
+          app_apk="$(find apks -type f -iname '*.apk' ! -iname '*androidTest*' | head -n 1)"
+          test_apk="$(find apks -type f -iname '*androidTest*.apk' | head -n 1)"
+          test -n "$app_apk"
+          test -n "$test_apk"
+          echo "APP_APK=$PWD/$app_apk" >> "$GITHUB_ENV"
+          echo "TEST_APK=$PWD/$test_apk" >> "$GITHUB_ENV"
+
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run typography test on API 35 x86_64
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            adb install -r "$APP_APK"
+            adb install -r "$TEST_APK"
+            adb shell am instrument -w -r \
+              -e class takagi.ru.monica.ui.components.OutlinedTextFieldTypographyTest \
+              takagi.ru.monica.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+            grep -Eq '^OK \([1-9][0-9]* tests?\)' instrumentation.txt
+
+      - name: Upload instrumentation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr2-typography-emulator-only-log
+          path: instrumentation.txt
+          if-no-files-found: warn
+          retention-days: 7

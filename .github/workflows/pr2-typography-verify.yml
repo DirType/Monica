@@ -1,9 +1,6 @@
 name: PR2 Typography Verify
 
 on:
-  push:
-    branches:
-      - pr2/outlinedtextfield-localtextstyle
   workflow_dispatch:
 
 permissions:
@@ -108,6 +105,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Run typography test on API 35 x86_64
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
@@ -116,7 +121,7 @@ jobs:
           target: default
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: "Monica for Android"
           script: |
             set -euo pipefail
