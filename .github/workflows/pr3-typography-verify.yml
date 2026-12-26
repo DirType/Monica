@@ -1,0 +1,143 @@
+name: PR3 Typography Verify
+
+on:
+  push:
+    branches:
+      - pr3/explicit-textstyle-cleanup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: 1.86.0
+  CARGO_NDK_VERSION: 4.1.2
+  NDK_VERSION: 28.2.13676358
+
+jobs:
+  verify:
+    name: Build x86_64 debug APK and run Monica text style tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+
+      - name: Install Rust, NDK and cargo-ndk
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+
+          sdkmanager_path="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$sdkmanager_path"
+          "$sdkmanager_path" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" >/dev/null < <(yes 2>/dev/null) || true
+
+          ndk_path="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          if [ ! -d "$ndk_path" ]; then
+            "$sdkmanager_path" "ndk;$NDK_VERSION" >/dev/null < <(yes 2>/dev/null)
+          fi
+          test -d "$ndk_path"
+          echo "ANDROID_NDK_HOME=$ndk_path" >> "$GITHUB_ENV"
+
+          cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+
+      - name: Increase Kotlin compiler stack for large Compose sources
+        working-directory: "Monica for Android"
+        shell: bash
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6144m -Xss8m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8/' gradle.properties
+          sed -i 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx10240m -Xss8m/' gradle.properties
+          grep -E '^(org.gradle.jvmargs|kotlin.daemon.jvmargs)=' gradle.properties
+
+      - name: Build x86_64 debug and test APKs
+        working-directory: "Monica for Android"
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew \
+            :app:assembleDebug \
+            :app:assembleDebugAndroidTest \
+            --no-daemon \
+            --stacktrace \
+            -PincludeX86TestAbi
+
+          echo "APK outputs:"
+          find app/build/outputs/apk -type f -iname '*.apk' -print | sort
+
+          app_apk=""
+          mapfile -t debug_apks < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -iname '*.apk' | sort)
+          for apk in "${debug_apks[@]}"; do
+            if unzip -Z1 "$apk" | grep -qx 'lib/x86_64/libmonica_rust_jni.so'; then
+              app_apk="$apk"
+            fi
+          done
+          test -n "$app_apk"
+
+          mapfile -t test_apks < <(find app/build/outputs/apk/androidTest/debug -maxdepth 1 -type f -iname '*.apk' | sort)
+          test "${#test_apks[@]}" -eq 1
+          test_apk="${test_apks[0]}"
+          test -n "$test_apk"
+
+          echo "APP_APK=$PWD/$app_apk" >> "$GITHUB_ENV"
+          echo "TEST_APK=$PWD/$test_apk" >> "$GITHUB_ENV"
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr3-debug-apks
+          path: |
+            Monica for Android/app/build/outputs/apk/debug/*.apk
+            Monica for Android/app/build/outputs/apk/debug/*.APK
+            Monica for Android/app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run typography test on API 35 x86_64
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: "Monica for Android"
+          script: |
+            set -euo pipefail
+            adb install -r "$APP_APK"
+            adb install -r "$TEST_APK"
+            adb shell am instrument -w -r -e class takagi.ru.monica.ui.components.MonicaTextFieldStyleTest takagi.ru.monica.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+            grep -Eq '^OK \([1-9][0-9]* tests?\)' instrumentation.txt
+
+      - name: Upload instrumentation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr3-typography-instrumentation-log
+          path: Monica for Android/instrumentation.txt
+          if-no-files-found: warn
+          retention-days: 7
