@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           find apks -type f -iname '*.apk' -print | sort
-          app_apk="$(find apks -type f -iname '*.apk' ! -iname '*androidTest*' | head -n 1)"
+          app_apk="$(find apks -type f -iname '*.apk' ! -iname '*androidTest*' -iname '*x86_64*' | head -n 1)"
           test_apk="$(find apks -type f -iname '*androidTest*.apk' | head -n 1)"
           test -n "$app_apk"
           test -n "$test_apk"
