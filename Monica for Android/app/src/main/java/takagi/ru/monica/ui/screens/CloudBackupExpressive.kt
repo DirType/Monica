@@ -504,11 +504,7 @@ internal fun CloudBackupTonalTextField(
             KeyboardType.Email,
             KeyboardType.Uri,
         )
-    val effectiveTextStyle = if (protocolField) {
-        monicaFieldTextStyle(TextDirection.Ltr)
-    } else {
-        TextStyle.Default
-    }
+    val effectiveTextStyle = monicaFieldTextStyle(if (protocolField) TextDirection.Ltr else null)
 
     val colors = TextFieldDefaults.colors(
         focusedContainerColor = focusedContainerColor,
