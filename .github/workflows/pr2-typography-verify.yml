@@ -78,10 +78,10 @@ jobs:
             -PincludeX86TestAbi
 
           echo "APK outputs:"
-          find app/build/outputs/apk -type f -name '*.apk' -print | sort
+          find app/build/outputs/apk -type f -iname '*.apk' -print | sort
 
           app_apk=""
-          mapfile -t debug_apks < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | sort)
+          mapfile -t debug_apks < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -iname '*.apk' | sort)
           for apk in "${debug_apks[@]}"; do
             if unzip -Z1 "$apk" | grep -qx 'lib/x86_64/libmonica_rust_jni.so'; then
               app_apk="$apk"
@@ -89,7 +89,7 @@ jobs:
           done
           test -n "$app_apk"
 
-          mapfile -t test_apks < <(find app/build/outputs/apk/androidTest/debug -maxdepth 1 -type f -name '*.apk' | sort)
+          mapfile -t test_apks < <(find app/build/outputs/apk/androidTest/debug -maxdepth 1 -type f -iname '*.apk' | sort)
           test "${#test_apks[@]}" -eq 1
           test_apk="${test_apks[0]}"
           test -n "$test_apk"
@@ -103,6 +103,7 @@ jobs:
           name: pr2-debug-apks
           path: |
             Monica for Android/app/build/outputs/apk/debug/*.apk
+            Monica for Android/app/build/outputs/apk/debug/*.APK
             Monica for Android/app/build/outputs/apk/androidTest/debug/*.apk
           if-no-files-found: error
           retention-days: 7
