@@ -56,6 +56,14 @@ jobs:
 
           cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
 
+      - name: Increase Kotlin compiler stack for large Compose sources
+        working-directory: "Monica for Android"
+        shell: bash
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6144m -Xss8m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8/' gradle.properties
+          sed -i 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx10240m -Xss8m/' gradle.properties
+          grep -E '^(org.gradle.jvmargs|kotlin.daemon.jvmargs)=' gradle.properties
+
       - name: Build x86_64 debug and test APKs
         working-directory: "Monica for Android"
         shell: bash
