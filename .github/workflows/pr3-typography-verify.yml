@@ -1,9 +1,6 @@
 name: PR3 Typography Verify
 
 on:
-  push:
-    branches:
-      - pr3-stacked/explicit-textstyle-cleanup
   workflow_dispatch:
 
 permissions:
@@ -133,9 +130,8 @@ jobs:
             adb shell am instrument -w -r -e class takagi.ru.monica.ui.components.MonicaTextFieldStyleTest,takagi.ru.monica.ui.components.MonicaTextFieldVisualTest takagi.ru.monica.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
             grep -Eq '^OK \([1-9][0-9]* tests?\)' instrumentation.txt
             mkdir -p "$GITHUB_WORKSPACE/pr3-screenshots"
-            for f in pr3-master-normal.png pr3-master-large.png; do
-              adb exec-out run-as takagi.ru.monica cat "cache/$f" > "$GITHUB_WORKSPACE/pr3-screenshots/$f" || true
-            done
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-master-normal.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-master-normal.png" || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-master-large.png > "$GITHUB_WORKSPACE/pr3-screenshots/pr3-master-large.png" || true
             ls -l "$GITHUB_WORKSPACE/pr3-screenshots" || true
 
       - name: Upload visual screenshots

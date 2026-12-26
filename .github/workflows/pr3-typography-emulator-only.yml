@@ -1,0 +1,82 @@
+name: PR3 Typography Emulator Only
+
+on:
+  push:
+    paths:
+      - '.github/workflows/pr3-typography-emulator-only.yml'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "PR3 verify run id containing pr3-debug-apks"
+        required: false
+        default: "51942835550"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run-test:
+    name: Pull PR3 screenshots from downloaded APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download debug APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: pr3-debug-apks
+          run-id: ${{ inputs.run_id || '51942835550' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apks
+
+      - name: Locate APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          find apks -type f -iname '*.apk' -print | sort
+          app_apk="$(find apks -type f -iname '*.apk' ! -iname '*androidTest*' -iname '*x86_64*' | head -n 1)"
+          test_apk="$(find apks -type f -iname '*androidTest*.apk' | head -n 1)"
+          test -n "$app_apk"
+          test -n "$test_apk"
+          echo "APP_APK=$PWD/$app_apk" >> "$GITHUB_ENV"
+          echo "TEST_APK=$PWD/$test_apk" >> "$GITHUB_ENV"
+
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run tests and pull screenshots
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            adb install -r "$APP_APK"
+            adb install -r "$TEST_APK"
+            adb shell am instrument -w -r -e class takagi.ru.monica.ui.components.MonicaTextFieldStyleTest,takagi.ru.monica.ui.components.MonicaTextFieldVisualTest takagi.ru.monica.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+            grep -Eq '^OK \([1-9][0-9]* tests?\)' instrumentation.txt
+            mkdir -p screenshots
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-master-normal.png > screenshots/pr3-master-normal.png || true
+            adb exec-out run-as takagi.ru.monica cat cache/pr3-master-large.png > screenshots/pr3-master-large.png || true
+            ls -l screenshots
+
+      - name: Upload screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr3-visual-screenshots
+          path: |
+            screenshots/**
+            instrumentation.txt
+          if-no-files-found: warn
+          retention-days: 7
