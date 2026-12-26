@@ -33,7 +33,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: true
+          cache-read-only: false
 
       - name: Install Rust, NDK and cargo-ndk
         shell: bash
@@ -77,16 +77,21 @@ jobs:
             --stacktrace \
             -PincludeX86TestAbi
 
-          debug_dir="app/build/outputs/apk/debug"
+          echo "APK outputs:"
+          find app/build/outputs/apk -type f -name '*.apk' -print | sort
+
           app_apk=""
-          for apk in "$debug_dir"/*.apk; do
+          mapfile -t debug_apks < <(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | sort)
+          for apk in "${debug_apks[@]}"; do
             if unzip -Z1 "$apk" | grep -qx 'lib/x86_64/libmonica_rust_jni.so'; then
               app_apk="$apk"
             fi
           done
           test -n "$app_apk"
 
-          test_apk="$(find app/build/outputs/apk/androidTest/debug -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          mapfile -t test_apks < <(find app/build/outputs/apk/androidTest/debug -maxdepth 1 -type f -name '*.apk' | sort)
+          test "${#test_apks[@]}" -eq 1
+          test_apk="${test_apks[0]}"
           test -n "$test_apk"
 
           echo "APP_APK=$PWD/$app_apk" >> "$GITHUB_ENV"
