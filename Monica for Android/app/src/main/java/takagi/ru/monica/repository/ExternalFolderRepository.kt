@@ -21,6 +21,12 @@ sealed interface ExternalFolderTarget {
     data class Bitwarden(override val databaseId: Long, val folderId: String, override val name: String) : ExternalFolderTarget
 }
 
+internal data class ExternalFolderOption(
+    val location: DatabaseManagerLocation,
+    val name: String,
+    val ancestors: List<String> = emptyList(),
+)
+
 /** Uses the same mutation boundaries as the native database managers. */
 internal class ExternalFolderRepository(context: Context, databaseOverride: PasswordDatabase? = null) {
     private val app = context.applicationContext
@@ -37,14 +43,14 @@ internal class ExternalFolderRepository(context: Context, databaseOverride: Pass
             database.bitwardenVaultDao().getVaultById(source.databaseId)?.let { vault -> BitwardenVaultLabels.label(app, vault) } ?: "Bitwarden"))
         else manager.stores().filter { it.available }
 
-    suspend fun transferFolders(source: ExternalFolderTarget, store: DatabaseManagerStore): List<Pair<DatabaseManagerLocation, String>> =
+    suspend fun transferFolders(source: ExternalFolderTarget, store: DatabaseManagerStore): List<ExternalFolderOption> =
         withContext(Dispatchers.IO) {
             if (source is ExternalFolderTarget.Bitwarden) {
                 require(store.key == ImportDestination(ImportDestinationKind.BITWARDEN, source.databaseId))
                 val folders = database.bitwardenFolderDao().getFoldersByVault(source.databaseId)
                 val original = folders.single { it.bitwardenFolderId == source.folderId }
                 folders.filterNot { it.name == original.name || it.name.startsWith(original.name + "/") }
-                    .map { DatabaseManagerLocation(store.key, it.bitwardenFolderId) to it.name }
+                    .map { ExternalFolderOption(DatabaseManagerLocation(store.key, it.bitwardenFolderId), it.name) }
             } else {
                 val snapshot = manager.browse(DatabaseManagerLocation(store.key))
                 // The manager's local-category writer accepts an external tree at the root only.
@@ -53,8 +59,10 @@ internal class ExternalFolderRepository(context: Context, databaseOverride: Pass
                     val sourceId = if (source.destination() == store.key) resolveNativeFolder(source) else null
                     snapshot.nodes.filter { it.type == MdbxStructureNodeType.FOLDER &&
                         (sourceId == null || snapshot.index.canMoveFolder(sourceId, it.id)) }
-                        .map { node -> DatabaseManagerLocation(store.key, node.id) to
-                            (snapshot.index.ancestors(snapshot.index.parent(node)).map { it.name } + node.name).joinToString(" / ") }
+                        .map { node ->
+                            ExternalFolderOption(DatabaseManagerLocation(store.key, node.id), node.name,
+                                snapshot.index.ancestors(snapshot.index.parent(node)).map { it.name })
+                        }
                 }
             }
         }

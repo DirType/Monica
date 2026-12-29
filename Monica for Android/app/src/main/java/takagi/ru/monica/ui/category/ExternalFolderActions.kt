@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import takagi.ru.monica.ui.haptic.hapticClick
 import takagi.ru.monica.R
+import takagi.ru.monica.repository.ExternalFolderOption
 import takagi.ru.monica.repository.ExternalFolderRepository
 import takagi.ru.monica.repository.ExternalFolderTarget
 import takagi.ru.monica.repository.DatabaseManagerLocation
@@ -61,7 +62,7 @@ internal fun ExternalFolderActionDialogs(target: ExternalFolderTarget, onDismiss
     onRename: suspend (String) -> Unit, onDelete: suspend () -> Unit,
     onTransfer: (suspend (DatabaseManagerLocation, Boolean) -> Unit)? = null,
     loadStores: suspend () -> List<DatabaseManagerStore> = { emptyList() },
-    loadFolders: suspend (DatabaseManagerStore) -> List<Pair<DatabaseManagerLocation, String>> = { emptyList() },
+    loadFolders: suspend (DatabaseManagerStore) -> List<ExternalFolderOption> = { emptyList() },
     onProperties: (() -> Unit)? = null) {
     key(target) {
         var action by remember { mutableStateOf("actions") }
@@ -89,7 +90,7 @@ internal fun ExternalFolderActionDialogs(target: ExternalFolderTarget, onDismiss
                 onCopy = onTransfer?.let { { action = "copy" } })
         } else if (action == "move" || action == "copy") {
             ExternalFolderTransferDialog(target.name, action == "copy", onDismiss,
-                loadStores, loadFolders,
+                loadStores, loadFolders, usePicker = target !is ExternalFolderTarget.Bitwarden,
                 accountHint = if (target is ExternalFolderTarget.Bitwarden) stringResource(R.string.external_folder_bitwarden_hint) else null,
                 onConfirm = { destination -> onTransfer!!(destination, action == "copy") })
         } else {

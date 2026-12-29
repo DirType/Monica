@@ -20,6 +20,7 @@ import takagi.ru.monica.R
 import takagi.ru.monica.data.*
 import takagi.ru.monica.data.bitwarden.*
 import takagi.ru.monica.repository.MdbxStoredFolderEntry
+import takagi.ru.monica.repository.ExternalFolderOption
 import takagi.ru.monica.repository.ExternalFolderTarget
 import takagi.ru.monica.ui.category.ExternalFolderActionDialogs
 import takagi.ru.monica.ui.components.*
@@ -45,20 +46,80 @@ class FilterFolderActionsTest {
                     attempts++
                     if (attempts == 1) error("Synthetic save failure")
                 },
-                loadStores = { listOf(store) }, loadFolders = { listOf(folder to "Parent / Destination") })
+                loadStores = { listOf(store) }, loadFolders = { listOf(ExternalFolderOption(folder, "Destination", listOf("Parent"))) })
         } }
         compose.onNodeWithText(compose.activity.getString(R.string.copy)).performClick()
         compose.onNodeWithTag("external-folder-confirm").assertIsNotEnabled()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("external-folder-store-KEEPASS:11").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("external-folder-store-KEEPASS:11").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("external-folder-location-native-uuid").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("external-folder-location-native-uuid").performClick()
+        compose.onNodeWithTag("external-folder-location-native-uuid")
+            .assertTextContains("Destination").assertTextContains("Parent").performClick()
         captureTransferDialog()
         compose.onNodeWithTag("external-folder-confirm").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Synthetic save failure", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.runOnIdle { assertFalse(dismissed); assertEquals(folder, received) }
         compose.onNodeWithTag("external-folder-confirm").performClick()
         compose.waitUntil(5_000) { dismissed }
+    }
+
+    @Test fun moveSearchDoesNotChooseRootOrCarrySelectionBetweenStores() {
+        val source = takagi.ru.monica.credentialexchange.ImportDestination(
+            takagi.ru.monica.credentialexchange.ImportDestinationKind.MDBX, 22)
+        val local = takagi.ru.monica.credentialexchange.ImportDestination.Local
+        val folder = takagi.ru.monica.repository.DatabaseManagerLocation(source, "native-id")
+        var received: takagi.ru.monica.repository.DatabaseManagerLocation? = null
+        compose.setContent { MaterialTheme {
+            ExternalFolderActionDialogs(ExternalFolderTarget.Mdbx(22, "original", "Original"), {}, {}, {},
+                onTransfer = { location, copy -> assertFalse(copy); received = location },
+                loadStores = { listOf(takagi.ru.monica.repository.DatabaseManagerStore(source, "MDBX"),
+                    takagi.ru.monica.repository.DatabaseManagerStore(local, "Local")) },
+                loadFolders = { store -> if (store.title == "Local") emptyList() else
+                    listOf(ExternalFolderOption(folder, "Leaf", listOf("Parent"))) })
+        } }
+        compose.onNodeWithText(compose.activity.getString(R.string.move)).performClick()
+        compose.onNodeWithTag("external-folder-store-MDBX:22").performClick()
+        compose.onNodeWithTag("external-folder-confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("storage_picker_search").performTextReplacement("Parent/Leaf")
+        compose.onNodeWithTag("storage_picker_search").performImeAction()
+        compose.onNodeWithTag("external-folder-location-root").assertDoesNotExist()
+        compose.onNodeWithTag("external-folder-location-native-id").performClick()
+        compose.onNodeWithTag("external-folder-confirm").assertIsEnabled()
+        compose.onNodeWithTag("external-folder-back").performClick()
+        compose.onNodeWithTag("external-folder-store-LOCAL:0").performClick()
+        compose.onNodeWithTag("external-folder-confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("external-folder-location-root").performClick()
+        compose.runOnIdle { assertEquals(null, received) }
+        compose.onNodeWithTag("external-folder-confirm").performClick()
+        compose.runOnIdle { assertEquals(takagi.ru.monica.repository.DatabaseManagerLocation(local), received) }
+    }
+
+    @Test fun failedFolderLoadNeverOffersRootAndRetryRequiresExplicitSelection() {
+        val db = takagi.ru.monica.credentialexchange.ImportDestination(
+            takagi.ru.monica.credentialexchange.ImportDestinationKind.MDBX, 22)
+        val store = takagi.ru.monica.repository.DatabaseManagerStore(db, "Family")
+        var loads = 0
+        compose.setContent { MaterialTheme {
+            ExternalFolderActionDialogs(ExternalFolderTarget.Mdbx(22, "source", "Original"), {}, {}, {},
+                onTransfer = { _, _ -> error("Unexpected transfer") },
+                loadStores = { listOf(store) }, loadFolders = {
+                    if (++loads == 1) error("Synthetic load failure")
+                    emptyList()
+                })
+        } }
+        compose.onNodeWithText(compose.activity.getString(R.string.move)).performClick()
+        compose.onNodeWithTag("storage_picker_search").performTextReplacement("Missing")
+        compose.onNodeWithTag("external-folder-store-MDBX:22").assertDoesNotExist()
+        compose.onNodeWithTag("storage_picker_search").performTextReplacement("Fam")
+        compose.onNodeWithTag("storage_picker_search").performImeAction()
+        compose.onNodeWithTag("external-folder-store-MDBX:22").performClick()
+        compose.onNodeWithText("Synthetic load failure").assertExists()
+        compose.onNodeWithTag("external-folder-location-root").assertDoesNotExist()
+        compose.onNodeWithTag("external-folder-confirm").assertIsNotEnabled()
+        compose.onNodeWithText(compose.activity.getString(R.string.retry)).performClick()
+        compose.onNodeWithTag("external-folder-location-root").assertExists()
+        compose.onNodeWithTag("external-folder-confirm").assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(2, loads) }
     }
 
     private fun captureTransferDialog() {

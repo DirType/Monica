@@ -68,7 +68,6 @@ internal fun StoragePickerBrowserBar(
     onQueryChange: (String) -> Unit,
     revealProgress: () -> Float,
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
     StoragePickerDatabaseButton(
         sourceLabel = sourceLabel,
         sourceIcon = sourceIcon,
@@ -76,13 +75,19 @@ internal fun StoragePickerBrowserBar(
         revealProgress = revealProgress,
         onClick = { onBrowseSources(!browsingSources) },
     )
+    StoragePickerSearchField(query, onQueryChange)
+}
+
+@Composable
+internal fun StoragePickerSearchField(query: String, onQueryChange: (String) -> Unit, enabled: Boolean = true) {
+    val keyboard = LocalSoftwareKeyboardController.current
     TextField(
-        value = query, onValueChange = onQueryChange,
+        value = query, onValueChange = onQueryChange, enabled = enabled,
         modifier = Modifier.fillMaxWidth().testTag("storage_picker_search"),
         placeholder = { Text(stringResource(R.string.search)) },
         leadingIcon = { Icon(Icons.Default.Search, null) },
         trailingIcon = if (query.isEmpty()) null else ({
-            IconButton(onClick = { onQueryChange("") }) {
+            IconButton(enabled = enabled, onClick = { onQueryChange("") }) {
                 Icon(Icons.Default.Close, stringResource(R.string.clear_search))
             }
         }),
@@ -297,6 +302,7 @@ internal fun StoragePickerRow(
     multiSelect: Boolean = false,
     statusDotColor: Color? = null,
     depth: Int = 0,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(
         topStart = if (position == 0) 22.dp else 4.dp,
@@ -306,9 +312,9 @@ internal fun StoragePickerRow(
     )
     val colors = MaterialTheme.colorScheme
     val selectionModifier = if (multiSelect) {
-        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+        Modifier.toggleable(enabled = enabled, value = selected, role = Role.Checkbox, onValueChange = { onClick() })
     } else {
-        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+        Modifier.selectable(enabled = enabled, selected = selected, role = Role.RadioButton, onClick = onClick)
     }
     Row(
         modifier = modifier.fillMaxWidth().clip(shape)
@@ -344,9 +350,9 @@ internal fun StoragePickerRow(
             }
         }
         if (multiSelect) {
-            Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.size(24.dp))
+            Checkbox(checked = selected, onCheckedChange = null, enabled = enabled, modifier = Modifier.size(24.dp))
         } else {
-            RadioButton(selected = selected, onClick = null, modifier = Modifier.size(24.dp))
+            RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.size(24.dp))
         }
     }
 }

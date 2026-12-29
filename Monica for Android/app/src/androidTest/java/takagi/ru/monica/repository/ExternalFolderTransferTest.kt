@@ -30,7 +30,7 @@ class ExternalFolderTransferTest {
             assertEquals(setOf("Root", "Work", "Child"), native.groups.map { it.name }.toSet())
             assertNotNull(manager.keepass.openNativeBrowser(source.databaseId).getOrThrow().entry(entry.identity))
             val options = service.transferFolders(original, DatabaseManagerStore(source, "Source"))
-            assertFalse(options.any { it.first.folderId in setOf(folder, child) })
+            assertFalse(options.any { it.location.folderId in setOf(folder, child) })
             assertTrue(runCatching { service.transfer(original, DatabaseManagerLocation(source, child), false) }.isFailure)
             service.transfer(original, DatabaseManagerLocation(source), false)
             native = manager.keepass.openNativeBrowser(source.databaseId).getOrThrow()
