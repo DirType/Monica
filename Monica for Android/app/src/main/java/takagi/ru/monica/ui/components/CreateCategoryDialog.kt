@@ -1,5 +1,6 @@
 package takagi.ru.monica.ui.components
 
+import takagi.ru.monica.ui.common.normalizedMdbxParentId
 import takagi.ru.monica.bitwarden.rememberBitwardenVaultRemarks
 import takagi.ru.monica.bitwarden.displayLabel
 import android.os.Build
@@ -703,8 +704,8 @@ private fun mdbxFolderDisplayLabel(
     val folderById = folders
         .filter { it.folderId.isNotBlank() }
         .associateBy { it.folderId }
-    val parentNames = generateSequence(folder.parentFolderId.normalizedMdbxParentIdForCreateDialog()) { parentId ->
-        folderById[parentId]?.parentFolderId.normalizedMdbxParentIdForCreateDialog()
+    val parentNames = generateSequence(folder.parentFolderId.normalizedMdbxParentId()) { parentId ->
+        folderById[parentId]?.parentFolderId.normalizedMdbxParentId()
     }
         .take(16)
         .toList()
@@ -712,11 +713,6 @@ private fun mdbxFolderDisplayLabel(
         .mapNotNull { parentId -> folderById[parentId]?.name?.takeIf { it.isNotBlank() } }
     val name = folder.name.ifBlank { "Folder ${folder.folderId.take(8)}" }
     return (parentNames + name).joinToString("/")
-}
-
-private fun String?.normalizedMdbxParentIdForCreateDialog(): String? {
-    val value = this?.trim()?.takeIf { it.isNotBlank() } ?: return null
-    return if (value.equals("root", ignoreCase = true)) null else value
 }
 
 @Composable

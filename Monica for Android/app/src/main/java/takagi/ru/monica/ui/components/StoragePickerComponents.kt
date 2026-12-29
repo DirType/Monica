@@ -1,5 +1,6 @@
 package takagi.ru.monica.ui.components
 
+import takagi.ru.monica.ui.common.normalizedMdbxParentId
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -206,7 +207,7 @@ internal fun buildMdbxFolderDisplayNodes(
     if (validFolders.isEmpty()) return emptyList()
 
     val folderById = validFolders.associateBy { it.folderId }
-    val childrenByParent = validFolders.groupBy { it.parentFolderId.normalizedMdbxParentIdForPicker() }
+    val childrenByParent = validFolders.groupBy { it.parentFolderId.normalizedMdbxParentId() }
     val result = mutableListOf<StoragePickerMdbxFolderNode>()
     val addedIds = mutableSetOf<String>()
 
@@ -242,12 +243,12 @@ internal fun buildMdbxFolderDisplayNodes(
         .forEach { folder ->
             val visited = mutableSetOf(folder.folderId)
             val parentNames = mutableListOf<String>()
-            var parentId = folder.parentFolderId.normalizedMdbxParentIdForPicker()
+            var parentId = folder.parentFolderId.normalizedMdbxParentId()
             var depth = 0
             while (parentId != null && depth < 16 && visited.add(parentId)) {
                 val parent = folderById[parentId] ?: break
                 parent.name.takeIf { it.isNotBlank() }?.let(parentNames::add)
-                parentId = parent.parentFolderId.normalizedMdbxParentIdForPicker()
+                parentId = parent.parentFolderId.normalizedMdbxParentId()
                 depth++
             }
             parentNames.reverse()
@@ -261,11 +262,6 @@ internal fun buildMdbxFolderDisplayNodes(
             )
         }
     return result
-}
-
-private fun String?.normalizedMdbxParentIdForPicker(): String? {
-    val value = this?.trim()?.takeIf { it.isNotBlank() } ?: return null
-    return if (value.equals("root", ignoreCase = true)) null else value
 }
 
 private fun splitStoragePickerPathSegments(path: String): List<String> {

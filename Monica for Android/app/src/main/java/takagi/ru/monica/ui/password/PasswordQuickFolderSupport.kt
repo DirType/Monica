@@ -1,5 +1,6 @@
 package takagi.ru.monica.ui
 
+import takagi.ru.monica.ui.common.normalizedMdbxParentId
 import takagi.ru.monica.bitwarden.displayLabel
 import android.content.Context
 import takagi.ru.monica.R
@@ -872,11 +873,6 @@ private fun buildMdbxBackQuickFolderShortcut(
 
 internal fun MdbxStoredFolderEntry.isDirectMdbxChildOf(parentFolderId: String?): Boolean {
     return parentFolderId.normalizedMdbxParentId() == parentFolderIdForComparison()
-}
-
-internal fun String?.normalizedMdbxParentId(): String? {
-    val value = this?.trim()?.takeIf { it.isNotBlank() } ?: return null
-    return if (value.equals("root", ignoreCase = true)) null else value
 }
 
 internal fun buildMdbxFolderPathSegments(

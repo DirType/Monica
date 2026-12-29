@@ -1,5 +1,6 @@
 package takagi.ru.monica.ui.vaultv2
 
+import takagi.ru.monica.ui.common.normalizedMdbxParentId
 import takagi.ru.monica.bitwarden.displayLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -440,7 +441,7 @@ private fun PasswordQuickFolderShortcut.isDirectHierarchyChildOf(
             target.databaseId == storageSelection.databaseId &&
                 selectedMdbxFolders.firstOrNull { it.folderId == target.folderId }
                     ?.parentFolderId
-                    .let(::normalizeMdbxFolderParentId) == null
+                    .normalizedMdbxParentId() == null
         }
 
         is UnifiedCategoryFilterSelection.MdbxFolderFilter -> {
@@ -448,7 +449,7 @@ private fun PasswordQuickFolderShortcut.isDirectHierarchyChildOf(
             target.databaseId == storageSelection.databaseId &&
                 selectedMdbxFolders.firstOrNull { it.folderId == target.folderId }
                     ?.parentFolderId
-                    .let(::normalizeMdbxFolderParentId) == storageSelection.folderId.trim()
+                    .normalizedMdbxParentId() == storageSelection.folderId.trim()
         }
 
         else -> false
@@ -463,7 +464,7 @@ private fun collectMdbxDescendantFolderIds(
     if (normalizedRoot.isBlank()) return emptySet()
     val childrenByParent = folders
         .filter { it.folderId.isNotBlank() }
-        .groupBy { normalizeMdbxFolderParentId(it.parentFolderId) }
+        .groupBy { it.parentFolderId.normalizedMdbxParentId() }
     val result = linkedSetOf(normalizedRoot)
     val pending = ArrayDeque<String>().apply { add(normalizedRoot) }
     while (pending.isNotEmpty() && result.size <= folders.size + 1) {
@@ -475,11 +476,6 @@ private fun collectMdbxDescendantFolderIds(
         }
     }
     return result
-}
-
-private fun normalizeMdbxFolderParentId(value: String?): String? {
-    val normalized = value?.trim()?.takeIf(String::isNotBlank) ?: return null
-    return normalized.takeUnless { it.equals("root", ignoreCase = true) }
 }
 
 private fun encodedKeePassPathSegments(path: String?): List<String> = path
