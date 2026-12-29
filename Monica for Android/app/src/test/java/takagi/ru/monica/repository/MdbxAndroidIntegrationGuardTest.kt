@@ -987,11 +987,23 @@ class MdbxAndroidIntegrationGuardTest {
             "Every OneDrive database entry must reuse the same account and location hierarchy.",
             oneDriveScreens.all { it.contains("OneDriveLocationPanel(") } &&
                 sharedPanelSource.contains("private fun OneDriveAccountRow(") &&
-                sharedPanelSource.contains("private fun OneDriveEntryList(") &&
+                sharedPanelSource.contains("CloudFileEntryList(") &&
+                projectFile("app/src/main/java/takagi/ru/monica/ui/screens/CloudFileEntryList.kt")
+                    .readText().contains("internal fun CloudFileEntryList(") &&
                 sharedPanelSource.contains("BoxWithConstraints") &&
                 sharedPanelSource.contains("maxWidth < 360.dp") &&
                 sharedPanelSource.contains("onNavigateUp") &&
                 sharedPanelSource.contains("onRefresh")
+        )
+        val googleDriveBrowser = projectFile(
+            "app/src/main/java/takagi/ru/monica/ui/screens/LocalKeePassGoogleDriveBrowser.kt"
+        ).readText()
+        assertTrue(
+            "Google Drive must reuse file list presentation while retaining its native target and navigation.",
+            googleDriveBrowser.contains("CloudFileEntryList(") &&
+                googleDriveBrowser.contains("ready && entry.id != null") &&
+                googleDriveBrowser.contains("loadDirectory(entry.path, entryId, parents + (currentPath to currentFolderId))") &&
+                googleDriveBrowser.contains("selectedDatabaseEntry = entry")
         )
         assertTrue(
             "Opening an existing MDBX file must not ask for a device-local vault name.",

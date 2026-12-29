@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CloudQueue
@@ -364,59 +363,26 @@ fun KeepassGoogleDriveBrowserBottomSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(8.dp)) {
-                        if (isLoadingEntries) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(stringResource(R.string.keepass_remote_loading_files))
-                            }
-                        } else if (entries.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.keepass_gdrive_empty_directory),
-                                modifier = Modifier.padding(16.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            entries.forEach { entry ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(enabled = ready && entry.id != null) {
-                                            if (entry.isDirectory) {
-                                                loadDirectory(entry.path, entry.id, parents + (currentPath to currentFolderId))
-                                            } else {
-                                                selectedDatabaseEntry = entry
-                                            }
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = if (entry.isDirectory) Icons.Default.Folder else Icons.Default.Link,
-                                        contentDescription = null
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(entry.name, fontWeight = FontWeight.Medium)
-                                        Text(
-                                            if (entry.isDirectory) "/${entry.path}" else entry.path,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null
-                                    )
+                        CloudFileEntryList(
+                            entries = entries,
+                            isLoading = isLoadingEntries,
+                            loadingMessage = stringResource(R.string.keepass_remote_loading_files),
+                            emptyMessage = stringResource(R.string.keepass_gdrive_empty_directory),
+                            entryEnabled = { entry -> ready && entry.id != null },
+                            entrySelected = { false },
+                            entryIcon = { entry -> if (entry.isDirectory) Icons.Default.Folder else Icons.Default.Link },
+                            entrySupportingText = { entry -> if (entry.isDirectory) "/${entry.path}" else entry.path },
+                            maxTextLines = Int.MAX_VALUE,
+                            onEntryClick = { entry ->
+                                val entryId = entry.id ?: return@CloudFileEntryList
+                                if (!ready) return@CloudFileEntryList
+                                if (entry.isDirectory) {
+                                    loadDirectory(entry.path, entryId, parents + (currentPath to currentFolderId))
+                                } else {
+                                    selectedDatabaseEntry = entry
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }
