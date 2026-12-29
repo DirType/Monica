@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Key
@@ -268,7 +267,10 @@ fun KeepassOneDriveBrowserBottomSheet(
     }
 
     if (showCreateFolderDialog && session != null) {
-        CreateOneDriveFolderDialog(
+        KeePassCreateFolderDialog(
+            title = stringResource(R.string.keepass_onedrive_create_folder_title),
+            message = stringResource(R.string.keepass_onedrive_create_folder_message),
+            saveTextState = false,
             onDismiss = { showCreateFolderDialog = false },
             onCreate = { folderName ->
                 coroutineScope.launch {
@@ -344,65 +346,6 @@ fun KeepassOneDriveBrowserBottomSheet(
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CreateOneDriveFolderDialog(
-    onDismiss: () -> Unit,
-    onCreate: (String) -> Unit
-) {
-    var folderName by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        icon = {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = MaterialShapes.Cookie6Sided.toShape(),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(24.dp))
-                }
-            }
-        },
-        title = { Text(stringResource(R.string.keepass_onedrive_create_folder_title)) },
-        text = {
-            CompositionLocalProvider(LocalFilledEntryForm provides true) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        stringResource(R.string.keepass_onedrive_create_folder_message),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        saveTextState = false,
-                        shape = DatabaseManagementFieldShape,
-                        value = folderName,
-                        onValueChange = { folderName = it },
-                        label = { Text(stringResource(R.string.folder_name_label)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onCreate(folderName.trim()) },
-                enabled = folderName.isNotBlank(),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(R.string.keepass_webdav_create_folder_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
-    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

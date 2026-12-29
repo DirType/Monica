@@ -424,10 +424,13 @@ fun KeepassGoogleDriveBrowserBottomSheet(
     }
 
     if (showCreateFolderDialog && session != null) {
-        CreateGoogleDriveFolderDialog(
+        KeePassCreateFolderDialog(
+            title = stringResource(R.string.keepass_gdrive_create_folder_title),
+            message = stringResource(R.string.keepass_gdrive_create_folder_message),
+            saveTextState = true,
             onDismiss = { showCreateFolderDialog = false },
             onCreate = { folderName ->
-                val activeSession = session ?: return@CreateGoogleDriveFolderDialog
+                val activeSession = session ?: return@KeePassCreateFolderDialog
                 val request = ++requestNumber
                 val folderPath = currentPath
                 val folderId = currentFolderId
@@ -501,41 +504,6 @@ fun KeepassGoogleDriveBrowserBottomSheet(
             }
         )
     }
-}
-
-@Composable
-private fun CreateGoogleDriveFolderDialog(
-    onDismiss: () -> Unit,
-    onCreate: (String) -> Unit
-) {
-    var folderName by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.keepass_gdrive_create_folder_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.keepass_gdrive_create_folder_message))
-                OutlinedTextField(
-                    shape = DatabaseManagementFieldShape,
-                    value = folderName,
-                    onValueChange = { folderName = it },
-                    label = { Text(stringResource(R.string.keepass_webdav_create_folder_action)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onCreate(folderName.trim()) }, enabled = folderName.isNotBlank()) {
-                Text(stringResource(R.string.keepass_webdav_create_folder_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    )
 }
 
 @Composable

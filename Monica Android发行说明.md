@@ -43,6 +43,7 @@
 
 ### 数据库同步与性能
 
+- KeePass 浏览 WebDAV、OneDrive 和 Google Drive 时使用统一的新建文件夹弹窗，保留各服务的目录位置和操作提示。
 - **在路径栏查看云同步进度。** MDBX 和 KDBX 连接 Google Drive、OneDrive 和 WebDAV 时，单行状态栏显示当前操作。长按可查看详情，包括 MDBX 分段收发、附件恢复和 KDBX 版本比对、写入验证。手动解决 KDBX 冲突后，状态栏会显示最新同步结果。
 
 - **KeePass 文件夹支持更换图标。** 长按文件夹打开属性，可选 69 个标准图标，也可复用库内图标，或从图片、Monica 图标库、订阅、已安装应用、图标包和表情符号中选择。图标随 KDBX 文件保存，列表和路径栏同步显示。
@@ -104,6 +105,7 @@
 
 ### Database sync and performance
 
+- The KeePass browsers for WebDAV, OneDrive and Google Drive now share a create-folder dialog while keeping each service’s destination and instructions.
 - **Follow cloud sync in the breadcrumb bar.** For MDBX and KDBX on Google Drive, OneDrive and WebDAV, the single-line indicator shows the current operation. Long-press for details about MDBX segment transfers and attachment recovery or KDBX version comparisons and write verification. After you resolve a KDBX conflict manually, the bar shows the latest sync result.
 
 - **Change KeePass folder icons.** Long-press a folder to open its properties. Choose from 69 standard icons, reuse an icon in the database, or pick an image, a Monica icon, a subscription icon, an installed app or icon pack, or an emoji. Icons are saved in the KDBX file and appear in lists and paths.
