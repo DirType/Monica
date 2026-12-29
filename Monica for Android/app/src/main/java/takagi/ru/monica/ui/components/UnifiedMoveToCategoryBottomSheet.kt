@@ -218,11 +218,7 @@ fun UnifiedMoveToCategoryBottomSheet(
     val internalStorageLabel = stringResource(R.string.internal_storage)
     val defaultLabel = stringResource(R.string.default_label)
     val keepassUnavailableFormat = stringResource(R.string.keepass_connection_status_unavailable_format)
-    val keepassMissingLabel = stringResource(R.string.keepass_connection_status_missing)
-    val keepassNeedsRefreshLabel = stringResource(R.string.keepass_connection_status_needs_refresh)
-    val keepassSyncingLabel = stringResource(R.string.keepass_connection_status_syncing)
-    val keepassConflictLabel = stringResource(R.string.keepass_connection_status_conflict)
-    val keepassFailedLabel = stringResource(R.string.keepass_connection_status_failed)
+    val blockReasonLabel = keepassBlockReasonLabels()
     val actionLabel = if (selectedAction.value == UnifiedMoveAction.COPY) {
         stringResource(R.string.copy)
     } else {
@@ -238,16 +234,6 @@ fun UnifiedMoveToCategoryBottomSheet(
         }
     }
 
-    fun keepassReasonLabel(reason: KeePassOperationBlockReason?): String {
-        return when (reason) {
-            KeePassOperationBlockReason.MISSING_DATABASE -> keepassMissingLabel
-            KeePassOperationBlockReason.NEEDS_REFRESH -> keepassNeedsRefreshLabel
-            KeePassOperationBlockReason.SYNCING -> keepassSyncingLabel
-            KeePassOperationBlockReason.CONFLICT -> keepassConflictLabel
-            KeePassOperationBlockReason.FAILED -> keepassFailedLabel
-            null -> keepassNeedsRefreshLabel
-        }
-    }
 
     fun supportingLabelForSource(source: MovePickerSource): String? {
         return when (source) {
@@ -261,7 +247,7 @@ fun UnifiedMoveToCategoryBottomSheet(
                         internalStorageLabel
                     }
                 } else {
-                    keepassUnavailableFormat.format(keepassReasonLabel(availability.reason))
+                    keepassUnavailableFormat.format(blockReasonLabel(availability.reason))
                 }
             }
             is MovePickerSource.MdbxDatabase -> when (source.database.sourceTypeEnum) {

@@ -2,6 +2,7 @@ package takagi.ru.monica.ui.components
 
 import takagi.ru.monica.bitwarden.rememberBitwardenVaultRemarks
 import takagi.ru.monica.bitwarden.displayLabel
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -218,16 +219,27 @@ fun MultiStorageTargetSelectorCard(
     }
 }
 
+@StringRes
+internal fun keepassBlockReasonResId(reason: KeePassOperationBlockReason?): Int = when (reason) {
+    KeePassOperationBlockReason.MISSING_DATABASE -> R.string.keepass_connection_status_missing
+    KeePassOperationBlockReason.NEEDS_REFRESH -> R.string.keepass_connection_status_needs_refresh
+    KeePassOperationBlockReason.SYNCING -> R.string.keepass_connection_status_syncing
+    KeePassOperationBlockReason.CONFLICT -> R.string.keepass_connection_status_conflict
+    KeePassOperationBlockReason.FAILED -> R.string.keepass_connection_status_failed
+    null -> R.string.keepass_connection_status_needs_refresh
+}
+
 @Composable
-fun keepassBlockReasonLabel(reason: KeePassOperationBlockReason?): String {
-    return when (reason) {
-        KeePassOperationBlockReason.MISSING_DATABASE -> stringResource(R.string.keepass_connection_status_missing)
-        KeePassOperationBlockReason.NEEDS_REFRESH -> stringResource(R.string.keepass_connection_status_needs_refresh)
-        KeePassOperationBlockReason.SYNCING -> stringResource(R.string.keepass_connection_status_syncing)
-        KeePassOperationBlockReason.CONFLICT -> stringResource(R.string.keepass_connection_status_conflict)
-        KeePassOperationBlockReason.FAILED -> stringResource(R.string.keepass_connection_status_failed)
-        null -> stringResource(R.string.keepass_connection_status_needs_refresh)
+fun keepassBlockReasonLabel(reason: KeePassOperationBlockReason?): String =
+    stringResource(keepassBlockReasonResId(reason))
+
+@Composable
+internal fun keepassBlockReasonLabels(): (KeePassOperationBlockReason?) -> String {
+    val labelsByReason = KeePassOperationBlockReason.entries.associateWith { reason ->
+        stringResource(keepassBlockReasonResId(reason))
     }
+    val defaultLabel = stringResource(keepassBlockReasonResId(null))
+    return { reason -> if (reason == null) defaultLabel else labelsByReason.getValue(reason) }
 }
 
 private data class StorageCardVisuals(

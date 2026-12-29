@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import takagi.ru.monica.data.Category
-import takagi.ru.monica.data.KeePassOperationBlockReason
 import takagi.ru.monica.data.LocalKeePassDatabase
 import takagi.ru.monica.data.LocalMdbxDatabase
 import takagi.ru.monica.data.MdbxTigaMode
@@ -174,11 +173,7 @@ fun MultiStorageTargetPickerBottomSheet(
     val bitwardenRootLabel = stringResource(R.string.folder_no_folder_root)
     val keepassRootLabel = stringResource(R.string.storage_picker_keepass_root)
     val keepassUnavailableFormat = stringResource(R.string.keepass_connection_status_unavailable_format)
-    val keepassMissingLabel = stringResource(R.string.keepass_connection_status_missing)
-    val keepassNeedsRefreshLabel = stringResource(R.string.keepass_connection_status_needs_refresh)
-    val keepassSyncingLabel = stringResource(R.string.keepass_connection_status_syncing)
-    val keepassConflictLabel = stringResource(R.string.keepass_connection_status_conflict)
-    val keepassFailedLabel = stringResource(R.string.keepass_connection_status_failed)
+    val blockReasonLabel = keepassBlockReasonLabels()
     val selectedKeys = selectedTargets.map(StorageTarget::stableKey).toSet()
     val selectedSourceKeys = remember(selectedTargets) {
         selectedTargets.map { it.toSourceKey() }.toSet()
@@ -242,14 +237,7 @@ fun MultiStorageTargetPickerBottomSheet(
                 if (availability.canOperate) {
                     source.database.name
                 } else {
-                    val reason = when (availability.reason) {
-                        KeePassOperationBlockReason.MISSING_DATABASE -> keepassMissingLabel
-                        KeePassOperationBlockReason.NEEDS_REFRESH -> keepassNeedsRefreshLabel
-                        KeePassOperationBlockReason.SYNCING -> keepassSyncingLabel
-                        KeePassOperationBlockReason.CONFLICT -> keepassConflictLabel
-                        KeePassOperationBlockReason.FAILED -> keepassFailedLabel
-                        null -> keepassNeedsRefreshLabel
-                    }
+                    val reason = blockReasonLabel(availability.reason)
                     "${source.database.name} · ${keepassUnavailableFormat.format(reason)}"
                 }
             }
