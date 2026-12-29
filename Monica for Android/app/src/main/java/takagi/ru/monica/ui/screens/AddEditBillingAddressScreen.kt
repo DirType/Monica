@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.filled.ContactMail
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -362,7 +361,7 @@ fun AddEditBillingAddressScreen(
         },
         WalletEditorSection("address_extra", R.string.wallet_address_extra, Icons.Default.Home,
             editorSections.visible("address_extra", district.isNotBlank() || addressLine3.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.wallet_address_extra)) {
+            WalletInfoCard(title = stringResource(R.string.wallet_address_extra)) {
                 ConnectedFieldGroup(
                     {
                         WalletProfileField(district, { district = it }, R.string.wallet_district)
@@ -375,19 +374,19 @@ fun AddEditBillingAddressScreen(
         },
         WalletEditorSection("home_contact", R.string.wallet_home_contact, Icons.Default.Home,
             editorSections.visible("home_contact", homeEmail.isNotBlank() || homePhone.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.wallet_home_contact)) {
+            WalletInfoCard(title = stringResource(R.string.wallet_home_contact)) {
                 WalletContactGroup(homeEmail, homePhone, { homeEmail = it }, { homePhone = it })
             }
         },
         WalletEditorSection("work_contact", R.string.wallet_work_contact, Icons.Default.ContactMail,
             editorSections.visible("work_contact", workEmail.isNotBlank() || workPhone.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.wallet_work_contact)) {
+            WalletInfoCard(title = stringResource(R.string.wallet_work_contact)) {
                 WalletContactGroup(workEmail, workPhone, { workEmail = it }, { workPhone = it })
             }
         },
         WalletEditorSection("contact", R.string.billing_address_contact_title, Icons.Default.ContactMail,
             editorSections.visible("contact", email.isNotBlank() || phone.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.billing_address_contact_title)) {
+            WalletInfoCard(title = stringResource(R.string.billing_address_contact_title)) {
                 EntryContactFields(listOf(email), listOf(phone),
                     onEmails = { email = it.firstOrNull().orEmpty() },
                     onPhones = { phone = it.firstOrNull().orEmpty() }, allowMultiple = false)
@@ -398,7 +397,7 @@ fun AddEditBillingAddressScreen(
             WalletCustomFields(customFields) { customFields = it }
         },
         WalletEditorSection("notes", R.string.notes, Icons.Default.Notes, editorSections.visible("notes", notes.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.notes)) {
+            WalletInfoCard(title = stringResource(R.string.notes)) {
                 OutlinedTextField(value = notes, onValueChange = { notes = it },
                     label = { Text(stringResource(R.string.notes)) },
                     leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null) },
@@ -439,7 +438,7 @@ fun AddEditBillingAddressScreen(
                 overrideBitmap = embeddedBitmap
             )
 
-            InfoCard(title = stringResource(R.string.billing_address)) {
+            WalletInfoCard(title = stringResource(R.string.billing_address)) {
                 ConnectedFieldGroup(
                     {
                         SuggestedOutlinedTextField(
@@ -466,7 +465,7 @@ fun AddEditBillingAddressScreen(
                 )
             }
 
-            InfoCard(title = stringResource(R.string.street_address)) {
+            WalletInfoCard(title = stringResource(R.string.street_address)) {
                 if (takagi.ru.monica.ui.components.rememberEntryContentStyle()) {
                     takagi.ru.monica.ui.components.EntryAddressFields(
                         street = streetAddress, city = city, region = stateProvince,
@@ -640,14 +639,4 @@ fun AddEditBillingAddressScreen(
         onSelectedTargetsChange = { targets -> setSelectedStorageTargets(targets); needsLocation = false },
         showSelectionModeToggle = false
     )
-}
-
-@Composable
-private fun InfoCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    CompositionLocalProvider(LocalEntryContentStyle provides true) {
-        TemplateFormSection(if (LocalWalletContentEditor.current) "" else title) { content() }
-    }
 }

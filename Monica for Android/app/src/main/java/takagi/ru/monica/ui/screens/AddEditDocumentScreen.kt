@@ -739,7 +739,7 @@ fun AddEditDocumentScreen(
     val contentItems = listOf(
         WalletEditorSection("identity", R.string.document_identity_extended_title, Icons.Default.Badge, editorSections.visible("identity", listOf(titlePrefix, firstName, middleName, lastName, company, username, email, phone).any { it.isNotBlank() })) {
             WalletNamePartsHelp()
-            InfoCard(title = stringResource(R.string.document_identity_extended_title)) {
+            WalletInfoCard(title = stringResource(R.string.document_identity_extended_title)) {
                 ConnectedFieldGroup(
                     {
                         OutlinedTextField(value = titlePrefix, onValueChange = { titlePrefix = it }, label = { Text(stringResource(R.string.document_title_prefix_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(12.dp))
@@ -769,7 +769,7 @@ fun AddEditDocumentScreen(
             }
         },
         WalletEditorSection("address", R.string.document_address_extra_title, Icons.Default.Home, editorSections.visible("address", listOf(district, address1, address2, address3, city, stateProvince, postalCode, country, passportNumber, licenseNumber, ssn, additionalInfo).any { it.isNotBlank() })) {
-            InfoCard(title = stringResource(R.string.document_address_extra_title)) {
+            WalletInfoCard(title = stringResource(R.string.document_address_extra_title)) {
                 ConnectedFieldGroup(
                     {
                         WalletProfileField(district, { district = it }, R.string.wallet_district)
@@ -811,10 +811,10 @@ fun AddEditDocumentScreen(
             }
         },
         WalletEditorSection("home_contact", R.string.wallet_home_contact, Icons.Default.Person, editorSections.visible("home_contact", listOf(homeEmail, homePhone).any { it.isNotBlank() })) {
-            InfoCard(title = stringResource(R.string.wallet_home_contact)) { WalletContactGroup(homeEmail, homePhone, { homeEmail = it }, { homePhone = it }) }
+            WalletInfoCard(title = stringResource(R.string.wallet_home_contact)) { WalletContactGroup(homeEmail, homePhone, { homeEmail = it }, { homePhone = it }) }
         },
         WalletEditorSection("work_contact", R.string.wallet_work_contact, Icons.Default.Person, editorSections.visible("work_contact", listOf(workEmail, workPhone).any { it.isNotBlank() })) {
-            InfoCard(title = stringResource(R.string.wallet_work_contact)) { WalletContactGroup(workEmail, workPhone, { workEmail = it }, { workPhone = it }) }
+            WalletInfoCard(title = stringResource(R.string.wallet_work_contact)) { WalletContactGroup(workEmail, workPhone, { workEmail = it }, { workPhone = it }) }
         },
         WalletEditorSection("custom", R.string.custom_field_title, Icons.Default.TextFields, editorSections.visible("custom", customFields.isNotEmpty())) {
             WalletCustomFields(customFields) { customFields = it }
@@ -869,7 +869,7 @@ fun AddEditDocumentScreen(
             )
         },
         WalletEditorSection("notes", R.string.notes, Icons.Default.Notes, editorSections.visible("notes", notes.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.section_notes)) {
+            WalletInfoCard(title = stringResource(R.string.section_notes)) {
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -888,7 +888,7 @@ fun AddEditDocumentScreen(
     )
     val screenContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
         if (!isExistingDocumentReady) {
-            DocumentEditLoadingPlaceholder(
+            WalletEditLoadingPlaceholder(
                 modifier = modifier,
                 paddingValues = paddingValues
             )
@@ -959,7 +959,7 @@ fun AddEditDocumentScreen(
                         { key, value -> walletFields = HashMap(walletFields + (key to value)) })
                 } else {
                 // Basic Info
-                InfoCard(title = stringResource(R.string.section_basic_info)) {
+                WalletInfoCard(title = stringResource(R.string.section_basic_info)) {
                     ConnectedFieldGroup(*listOfNotNull<@Composable () -> Unit>(
                         {
                             // Document Type
@@ -1270,77 +1270,4 @@ private fun parseSecureItemImagePaths(imagePaths: String): Pair<String?, String?
         paths.getOrNull(0)?.takeIf { it.isNotBlank() } to
             paths.getOrNull(1)?.takeIf { it.isNotBlank() }
     }.getOrDefault(null to null)
-}
-
-@Composable
-private fun DocumentEditLoadingPlaceholder(
-    modifier: Modifier = Modifier,
-    paddingValues: PaddingValues
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(paddingValues)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        LoadingPlaceholderCard(lines = 2)
-        LoadingPlaceholderCard(lines = 4)
-        LoadingPlaceholderCard(lines = 3)
-        LoadingPlaceholderCard(lines = 2)
-    }
-}
-
-@Composable
-private fun LoadingPlaceholderCard(lines: Int) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            LoadingPlaceholderBar(widthFraction = 0.38f, height = 18.dp)
-            repeat(lines) { index ->
-                LoadingPlaceholderBar(
-                    widthFraction = when (index % 3) {
-                        0 -> 0.88f
-                        1 -> 0.72f
-                        else -> 0.52f
-                    },
-                    height = 44.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoadingPlaceholderBar(
-    widthFraction: Float,
-    height: androidx.compose.ui.unit.Dp
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth(widthFraction)
-            .height(height),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
-        content = {}
-    )
-}
-
-@Composable
-private fun InfoCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    CompositionLocalProvider(LocalEntryContentStyle provides true) {
-        TemplateFormSection(if (LocalWalletContentEditor.current) "" else title) { content() }
-    }
 }

@@ -891,12 +891,12 @@ class BiometricUnlockRegressionGuardTest {
                     "(cardNumber.isNotBlank() || embeddedDraft != null)", "!isSaving")) &&
                 addEditBankCardScreenSource.contains("if (!nfcTypeConfirmed || !isExistingCardReady || isSaving || (cardNumber.isBlank() && embeddedDraft == null)) return@saveAction") &&
                 addEditBankCardScreenSource.contains("if (!isExistingCardReady)") &&
-                addEditBankCardScreenSource.contains("BankCardEditLoadingPlaceholder(") &&
+                addEditBankCardScreenSource.contains("WalletEditLoadingPlaceholder(") &&
                 addEditBankCardScreenSource.substringAfter("withContext(Dispatchers.IO) {").substringBefore("}?.let").contains("viewModel.getCardById(requireNotNull(cardId))") &&
                 addEditDocumentScreenSource.contains("val isExistingDocumentReady = (documentId == null && embeddedDraft == null) || hasLoadedExistingDocumentFields") &&
                 addEditDocumentScreenSource.contains("val canSave = isExistingDocumentReady && hasRequiredContent && !isSaving") &&
                 addEditDocumentScreenSource.contains("if (!isExistingDocumentReady)") &&
-                addEditDocumentScreenSource.contains("DocumentEditLoadingPlaceholder(") &&
+                addEditDocumentScreenSource.contains("WalletEditLoadingPlaceholder(") &&
                 addEditDocumentScreenSource.substringAfter("withContext(Dispatchers.IO) {").substringBefore("}?.let").contains("documentId?.let { viewModel.getDocumentById(it) }")
         )
         assertTrue(

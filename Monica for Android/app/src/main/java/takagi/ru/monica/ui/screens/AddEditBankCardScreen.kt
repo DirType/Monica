@@ -791,7 +791,7 @@ fun AddEditBankCardScreen(
             }
         },
         WalletEditorSection("extended", R.string.extended_fields_title, Icons.Default.Tune, editorSections.visible("extended", listOf(brand, nickname, validFromMonth, validFromYear, pin, iban, swiftBic, routingNumber, accountNumber, branchCode, currency, customerServicePhone).any { it.isNotBlank() })) {
-            InfoCard(title = stringResource(R.string.extended_fields_title)) {
+            WalletInfoCard(title = stringResource(R.string.extended_fields_title)) {
                 takagi.ru.monica.ui.components.EntryOptionalFields(
                     specs = takagi.ru.monica.ui.components.EntrySupplementalSpecs.payment.filterNot {
                         it.key in setOf("bankName", "bankBranch", "cardType", "billingAddress")
@@ -875,7 +875,7 @@ fun AddEditBankCardScreen(
             )
         },
         WalletEditorSection("notes", R.string.notes, Icons.Default.Notes, editorSections.visible("notes", notes.isNotBlank())) {
-            InfoCard(title = stringResource(R.string.section_notes)) {
+            WalletInfoCard(title = stringResource(R.string.section_notes)) {
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -894,7 +894,7 @@ fun AddEditBankCardScreen(
     )
     val screenContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
         if (!isExistingCardReady) {
-            BankCardEditLoadingPlaceholder(
+            WalletEditLoadingPlaceholder(
                 modifier = modifier,
                 paddingValues = paddingValues
             )
@@ -947,7 +947,7 @@ fun AddEditBankCardScreen(
                 )
 
                 // Basic Information
-                InfoCard(title = stringResource(R.string.section_basic_info)) {
+                WalletInfoCard(title = stringResource(R.string.section_basic_info)) {
                     ConnectedFieldGroup(
                         {
                             // Bank Name
@@ -1208,79 +1208,6 @@ private fun parseSecureItemImagePaths(imagePaths: String): Pair<String?, String?
         paths.getOrNull(0)?.takeIf { it.isNotBlank() } to
             paths.getOrNull(1)?.takeIf { it.isNotBlank() }
     }.getOrDefault(null to null)
-}
-
-@Composable
-private fun BankCardEditLoadingPlaceholder(
-    modifier: Modifier = Modifier,
-    paddingValues: PaddingValues
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(paddingValues)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        LoadingPlaceholderCard(lines = 2)
-        LoadingPlaceholderCard(lines = 4)
-        LoadingPlaceholderCard(lines = 3)
-        LoadingPlaceholderCard(lines = 2)
-    }
-}
-
-@Composable
-private fun LoadingPlaceholderCard(lines: Int) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            LoadingPlaceholderBar(widthFraction = 0.38f, height = 18.dp)
-            repeat(lines) { index ->
-                LoadingPlaceholderBar(
-                    widthFraction = when (index % 3) {
-                        0 -> 0.88f
-                        1 -> 0.72f
-                        else -> 0.52f
-                    },
-                    height = 44.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoadingPlaceholderBar(
-    widthFraction: Float,
-    height: androidx.compose.ui.unit.Dp
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth(widthFraction)
-            .height(height),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
-        content = {}
-    )
-}
-
-@Composable
-private fun InfoCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    CompositionLocalProvider(LocalEntryContentStyle provides true) {
-        TemplateFormSection(if (LocalWalletContentEditor.current) "" else title) { content() }
-    }
 }
 
 private fun CommonNameSuggestionState.firstInlineSuggestion(): CommonNameSuggestion? {
