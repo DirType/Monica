@@ -779,10 +779,10 @@ private fun CreateOneDriveDatabaseDialog(
                     }
                     DatabaseManagementExpandableSection(
                         title = stringResource(R.string.local_keepass_advanced_crypto_options),
-                        subtitle = "${keepassOneDriveCipherLabel(cipherAlgorithm)} · ${keepassOneDriveKdfLabel(kdfAlgorithm)}",
+                        subtitle = "${cipherAlgorithm.toReadableLabel()} · ${kdfAlgorithm.toReadableLabel()}",
                         icon = Icons.Default.Tune,
                     ) {
-                        KeepassOneDriveOptionDropdown(
+                        KeepassOptionDropdown(
                             label = stringResource(R.string.local_keepass_kdbx_version),
                             selectedText = if (formatVersion == KeePassFormatVersion.KDBX3) {
                                 stringResource(R.string.local_keepass_kdbx3)
@@ -796,18 +796,18 @@ private fun CreateOneDriveDatabaseDialog(
                             },
                             onSelected = { formatVersion = it }
                         )
-                        KeepassOneDriveOptionDropdown(
+                        KeepassOptionDropdown(
                             label = stringResource(R.string.local_keepass_cipher_algorithm),
-                            selectedText = keepassOneDriveCipherLabel(cipherAlgorithm),
+                            selectedText = cipherAlgorithm.toReadableLabel(),
                             options = availableCipherOptions,
-                            optionLabel = { keepassOneDriveCipherLabel(it) },
+                            optionLabel = { it.toReadableLabel() },
                             onSelected = { cipherAlgorithm = it }
                         )
-                        KeepassOneDriveOptionDropdown(
+                        KeepassOptionDropdown(
                             label = stringResource(R.string.local_keepass_kdf_algorithm),
-                            selectedText = keepassOneDriveKdfLabel(kdfAlgorithm),
+                            selectedText = kdfAlgorithm.toReadableLabel(),
                             options = availableKdfOptions,
-                            optionLabel = { keepassOneDriveKdfLabel(it) },
+                            optionLabel = { it.toReadableLabel() },
                             onSelected = {
                                 val previousDefaultRounds = KeePassDatabaseCreationOptions
                                     .defaultTransformRoundsFor(kdfAlgorithm)
@@ -902,61 +902,6 @@ private fun CreateOneDriveDatabaseDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> KeepassOneDriveOptionDropdown(
-    label: String,
-    selectedText: String,
-    options: List<T>,
-    optionLabel: @Composable (T) -> String,
-    onSelected: (T) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-        OutlinedTextField(
-            saveTextState = false,
-            shape = DatabaseManagementFieldShape,
-            value = selectedText,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(optionLabel(option)) },
-                    onClick = {
-                        onSelected(option)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun keepassOneDriveCipherLabel(algorithm: KeePassCipherAlgorithm): String {
-    return when (algorithm) {
-        KeePassCipherAlgorithm.AES -> stringResource(R.string.local_keepass_cipher_aes)
-        KeePassCipherAlgorithm.CHACHA20 -> stringResource(R.string.local_keepass_cipher_chacha20)
-        KeePassCipherAlgorithm.TWOFISH -> stringResource(R.string.local_keepass_cipher_twofish)
-    }
-}
-
-@Composable
-private fun keepassOneDriveKdfLabel(algorithm: KeePassKdfAlgorithm): String {
-    return when (algorithm) {
-        KeePassKdfAlgorithm.AES_KDF -> stringResource(R.string.local_keepass_kdf_aes)
-        KeePassKdfAlgorithm.ARGON2D -> stringResource(R.string.local_keepass_kdf_argon2d)
-        KeePassKdfAlgorithm.ARGON2ID -> stringResource(R.string.local_keepass_kdf_argon2id)
-    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

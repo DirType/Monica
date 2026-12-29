@@ -545,7 +545,7 @@ internal fun CreateKeePassDatabaseScreen(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> KeepassOptionDropdown(
+internal fun <T> KeepassOptionDropdown(
     label: String,
     selectedText: String,
     options: List<T>,
