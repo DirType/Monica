@@ -12,6 +12,7 @@ import org.junit.Test
 import takagi.ru.monica.data.*
 import takagi.ru.monica.keepass.*
 import takagi.ru.monica.security.SecurityManager
+import takagi.ru.monica.security.SessionManager
 import takagi.ru.monica.viewmodel.LocalKeePassViewModel
 
 class ExternalFolderRepositoryTest {
@@ -69,7 +70,13 @@ class ExternalFolderRepositoryTest {
         val native = Mdbx2Repository(context, room.localMdbxDatabaseDao(), security)
         val service = ExternalFolderRepository(context, room)
         val files = mutableListOf<File>()
+        val wasForeground = Mdbx2NativeReadSessions.isForeground
+        val wasUnlocked = SessionManager.isUnlocked.value
+        val databaseIds = listOf(88211L, 88212L)
         try {
+            Mdbx2NativeReadSessions.updateForeground(true)
+            if (!wasUnlocked) SessionManager.markUnlocked()
+
             suspend fun create(id: Long): Long {
                 val file = native.createInitializedVaultFile(MdbxTigaMode.SKY,
                     MdbxVaultCredential(MdbxUnlockMethod.MASTER_PASSWORD, password = "synthetic-folder"))
@@ -83,8 +90,7 @@ class ExternalFolderRepositoryTest {
                     unlockMethod = MdbxUnlockMethod.MASTER_PASSWORD.storedValue,
                     lastSyncStatus = MdbxSyncStatus.LOCAL_ONLY.name))
             }
-            val a = create(88211)
-            val b = create(88212)
+            val (a, b) = databaseIds.map { create(it) }
             val folderA = native.createFolder(a, "Work", null)
             val folderB = native.createFolder(b, "Work", null)
             val target = ExternalFolderTarget.Mdbx(a, folderA.folderId, "Work")
@@ -96,7 +102,13 @@ class ExternalFolderRepositoryTest {
             service.delete(target)
             assertFalse(native.listFolders(a).any { it.folderId == folderA.folderId })
             assertTrue(native.listFolders(b).any { it.folderId == folderB.folderId })
-        } finally { room.close(); files.forEach { it.delete() } }
+        } finally {
+            databaseIds.forEach { Mdbx2NativeReadSessions.invalidate(it) }
+            if (!wasUnlocked) SessionManager.markLocked()
+            Mdbx2NativeReadSessions.updateForeground(wasForeground)
+            room.close()
+            files.forEach { it.delete() }
+        }
     }
 
     @Test fun bitwardenRejectsStaleFolderBeforeMakingAnAccountRequest() = runBlocking {
