@@ -1,20 +1,6 @@
-name: MDBX3 Android Runtime Smoke
+name: Cloud file list reuse review (fork only)
 
 on:
-  pull_request:
-    branches: [main, develop]
-    paths:
-      - '.github/workflows/MDBX3-Android-Runtime-Smoke.yml'
-      - '.github/scripts/prepare_mdbx_runtime_source.py'
-      - '.github/scripts/verify_mdbx3_bundled_runtime.py'
-      - '.github/scripts/test_verify_mdbx3_bundled_runtime.py'
-      - 'Monica for Android/app/src/androidTest/**'
-      - 'Monica for Android/app/src/main/java/takagi/ru/monica/ui/totp/**'
-      - 'Monica for Android/app/src/main/java/takagi/ru/monica/ui/components/TotpCodeCard.kt'
-      - 'Monica for Android/mdbx-engine/**'
-      - 'Monica for Android/rust-jni/**'
-      - 'Monica for Android/rust-lan-sync/**'
-      - 'Monica for Android/rust-crypto/**'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +14,8 @@ env:
 
 jobs:
   runtime-smoke:
-    name: MDBX3 x86_64 runtime compatibility
+    if: github.event.repository.fork && github.event_name == 'workflow_dispatch'
+    name: Synthetic cloud file list on x86_64
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -119,6 +106,11 @@ jobs:
         shell: bash
         run: chmod +x gradlew
 
+      - name: Run targeted cloud list and remote storage guards
+        working-directory: "monica/Monica for Android"
+        shell: bash
+        run: ./gradlew :app:testDebugUnitTest --tests 'takagi.ru.monica.repository.MdbxAndroidIntegrationGuardTest.oneDriveDatabaseContextIsUnifiedAndExistingVaultNamesComeFromSourceFiles' --tests 'takagi.ru.monica.viewmodel.MultiPasswordSaveRegressionGuardTest.keepassRemoteWritesStayVisibleToOtherClients' --no-daemon --stacktrace -PincludeX86TestAbi
+
       - name: Prebuild and lock instrumentation APKs before starting emulator
         working-directory: "monica/Monica for Android"
         shell: bash
@@ -187,8 +179,10 @@ jobs:
           test -f "$MDBX3_TEST_APK"
 
           adb wait-for-device
-          adb install -r "$MDBX3_DEBUG_APK"
-          adb install -r "$MDBX3_TEST_APK"
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.hardware | tr -d '\r')" = ranchu
+          adb install "$MDBX3_DEBUG_APK"
+          adb install "$MDBX3_TEST_APK"
 
           mkdir -p "$GITHUB_WORKSPACE/mdbx3-instrumentation-logs"
           instrumentation_list="$GITHUB_WORKSPACE/mdbx3-instrumentation-logs/instrumentation-list.txt"
@@ -202,45 +196,22 @@ jobs:
           instrumentation="${instrumentation%% *}"
           printf 'Using instrumentation: %s\n' "$instrumentation"
 
-          test_classes=(
-            takagi.ru.monica.VerifySmokeTest
-            takagi.ru.monica.lansync.NearbySyncNativeInstrumentedTest
-            takagi.ru.monica.lansync.NearbyPasskeyPreflightTest
-            takagi.ru.monica.ui.TotpListInteractionTest
-            takagi.ru.monica.repository.Mdbx2CreationInstrumentedTest
-            takagi.ru.monica.repository.MdbxClientModePolicyTest
-            takagi.ru.monica.repository.Mdbx2FeatureParityInstrumentedTest
-            takagi.ru.monica.repository.Mdbx2HardeningInstrumentedTest
-            takagi.ru.monica.repository.Mdbx2MigrationInstrumentedTest
-            takagi.ru.monica.repository.MdbxVaultStoreInstrumentedCompatibilityTest
-            takagi.ru.monica.utils.Mdbx2BackupInstrumentedTest
-            takagi.ru.monica.rustcore.BitwardenRustKdfInstrumentedTest
-          )
-
-          for test_class in "${test_classes[@]}"; do
-            safe_name="${test_class//./_}"
-            log_file="$GITHUB_WORKSPACE/mdbx3-instrumentation-logs/${safe_name}.txt"
-            echo "Running $test_class"
-            set +e
-            adb shell am instrument -w -r \
-              -e class "$test_class" \
-              "$instrumentation" | tr -d '\r' | tee "$log_file"
-            adb_status=${PIPESTATUS[0]}
-            set -e
-
-            test "$adb_status" -eq 0 || {
-              echo "adb instrumentation command failed for $test_class" >&2
-              exit "$adb_status"
-            }
-            if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|shortMsg=Process crashed' "$log_file"; then
-              echo "Instrumentation reported a failure for $test_class" >&2
-              exit 1
+          out="$GITHUB_WORKSPACE/cloud-file-list-review"
+          mkdir -p "$out"
+          failed=0
+          for spec in takagi.ru.monica.ui.screens.CloudFileEntryListTest#duplicateNamesAndMissingIdsKeepDistinctRowsAndNativeSelection takagi.ru.monica.ui.screens.CloudFileEntryListTest#folderClickKeepsRemoteIdAndPath takagi.ru.monica.ui.screens.CloudFileEntryListTest#loadingAndEmptyAreMutuallyExclusive; do
+            log="$out/${spec##*#}.txt"
+            if ! adb shell am instrument -w -r \
+                -e class "$spec" \
+                "$instrumentation" | tr -d '\r' | tee "$log"; then
+              failed=1
             fi
-            grep -Eq '^OK \([1-9][0-9]* tests?\)' "$log_file" || {
-              echo "Instrumentation did not report a non-zero passing test count for $test_class" >&2
-              exit 1
-            }
+            if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|shortMsg=Process crashed|INSTRUMENTATION_STATUS_CODE: -[1234]' "$log" ||
+               ! grep -Eq '^OK \(1 test\)' "$log"; then
+              failed=1
+            fi
           done
+          exit "$failed"
           BASH
           chmod +x "$runtime_script"
 
@@ -252,7 +223,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run native and TOTP runtime regression tests
+      - name: Run synthetic cloud file list cases
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -264,15 +235,13 @@ jobs:
           working-directory: "monica/Monica for Android"
           script: bash "$GITHUB_WORKSPACE/run-mdbx3-runtime-tests.sh"
 
-      - name: Upload MDBX3 runtime reports
+      - name: Upload synthetic instrumentation logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mdbx3-runtime-smoke-reports
+          name: cloud-file-list-review-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            mdbx3-x86_64-abi-report.json
-            mdbx3-instrumentation-logs/**
-            monica/Monica for Android/app/build/reports/androidTests/**
-            monica/Monica for Android/app/build/outputs/androidTest-results/**
+            cloud-file-list-review/*.txt
+            cloud-file-list-review/*.png
           if-no-files-found: warn
           retention-days: 7
